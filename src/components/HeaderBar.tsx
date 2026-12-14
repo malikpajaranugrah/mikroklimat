@@ -46,24 +46,22 @@ export function HeaderBar({
 
   return (
     <header className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm sm:p-5">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
-              <Radio className="h-4 w-4" />
-            </span>
-            <div className="min-w-0">
-              <h1 className="truncate text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
-                Monitoring Greenhouse Cabai Keriting
-              </h1>
-              <p className="truncate text-xs text-slate-500">
-                Greenhouse PPBC · LoRa Ra-02 (433 MHz) → Supabase
-              </p>
-            </div>
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
+            <Radio className="h-4 w-4" />
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-lg font-bold leading-snug tracking-tight text-slate-900 sm:text-xl">
+              Monitoring Greenhouse Cabai Keriting
+            </h1>
+            <p className="text-xs leading-snug text-slate-500">
+              Greenhouse PPBC · LoRa Ra-02 (433 MHz) → Supabase
+            </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 lg:flex-nowrap lg:shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5">
           {demoMode ? (
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800">
               <span className="h-2 w-2 animate-pulse rounded-full bg-amber-500" />
@@ -165,11 +163,6 @@ export function HeaderBar({
           </strong>
           {isOffline && ` (melebihi 3× interval = ${offlineThreshold} dtk)`}
         </span>
-        {lastUpdatedAt && (
-          <span>
-            Waktu server: {new Date(lastUpdatedAt).toLocaleString("id-ID")}
-          </span>
-        )}
       </div>
 
       <ThresholdInfoModal open={infoOpen} onClose={() => setInfoOpen(false)} />
