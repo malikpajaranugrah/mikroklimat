@@ -1,0 +1,158 @@
+"use client";
+
+import { useState } from "react";
+import { Info, Radio, RefreshCw, Wifi, WifiOff } from "lucide-react";
+import { ThresholdInfoModal } from "@/components/ThresholdInfoModal";
+
+interface HeaderBarProps {
+  isConfigured: boolean;
+  demoMode: boolean;
+  onToggleDemo: () => void;
+  realtimeConnected: boolean;
+  lastUpdatedAt: string | null;
+  nowMs: number;
+  expectedIntervalSec: number;
+  onChangeIntervalSec: (sec: number) => void;
+  onRefresh: () => void;
+  loading: boolean;
+}
+
+export function HeaderBar({
+  isConfigured,
+  demoMode,
+  onToggleDemo,
+  realtimeConnected,
+  lastUpdatedAt,
+  nowMs,
+  expectedIntervalSec,
+  onChangeIntervalSec,
+  onRefresh,
+  loading,
+}: HeaderBarProps) {
+  const [infoOpen, setInfoOpen] = useState(false);
+  const ageSec = lastUpdatedAt
+    ? Math.max(0, Math.round((nowMs - new Date(lastUpdatedAt).getTime()) / 1000))
+    : null;
+  const offlineThreshold = expectedIntervalSec * 3;
+  const isOffline = ageSec !== null && ageSec > offlineThreshold;
+
+  const formatAge = (sec: number) => {
+    if (sec < 60) return `${sec} detik lalu`;
+    const mins = Math.floor(sec / 60);
+    if (mins < 60) return `${mins} menit lalu`;
+    const hrs = Math.floor(mins / 60);
+    return `${hrs} jam ${mins % 60} mnt lalu`;
+  };
+
+  return (
+    <header className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm sm:p-5">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
+              <Radio className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <h1 className="truncate text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
+                Monitoring Greenhouse Cabai Keriting
+              </h1>
+              <p className="truncate text-xs text-slate-500">
+                Greenhouse PPBC · LoRa Ra-02 (433 MHz) → Supabase
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5 lg:flex-nowrap lg:shrink-0">
+          {demoMode ? (
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-amber-500" />
+              Simulasi Demo Live
+            </span>
+          ) : (
+            <span
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium ${
+                isOffline
+                  ? "border-rose-200 bg-rose-50 text-rose-700"
+                  : realtimeConnected
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                    : "border-slate-200 bg-slate-50 text-slate-600"
+              }`}
+            >
+              {isOffline ? (
+                <WifiOff className="h-3.5 w-3.5" />
+              ) : (
+                <Wifi className="h-3.5 w-3.5" />
+              )}
+              {isOffline
+                ? "Node Offline"
+                : realtimeConnected
+                  ? "Realtime Aktif"
+                  : "Menghubungkan..."}
+            </span>
+          )}
+
+          <select
+            id="interval-select"
+            name="intervalSec"
+            aria-label="Interval kirim node"
+            value={expectedIntervalSec}
+            onChange={(e) => onChangeIntervalSec(Number(e.target.value))}
+            className="whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-emerald-500"
+          >
+            <option value={2}>Simulasi Cepat: 2 dtk</option>
+            <option value={10}>Interval Uji: 10 dtk</option>
+            <option value={30}>Interval: 30 dtk</option>
+            <option value={60}>Interval Produksi: 60 dtk</option>
+          </select>
+
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={loading || demoMode}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            Muat Ulang
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setInfoOpen(true)}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+          >
+            <Info className="h-3.5 w-3.5 text-emerald-600" />
+            Ambang Batas
+          </button>
+
+          {isConfigured && (
+            <button
+              type="button"
+              onClick={onToggleDemo}
+              className="whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              {demoMode ? "Data Asli" : "Preview Demo"}
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
+        <span>
+          Update terakhir:{" "}
+          <strong className={isOffline ? "text-rose-600" : "text-slate-700"}>
+            {ageSec !== null ? formatAge(ageSec) : "Belum ada data"}
+          </strong>
+          {isOffline && ` (melebihi 3× interval = ${offlineThreshold} dtk)`}
+        </span>
+        {lastUpdatedAt && (
+          <span>
+            Waktu server: {new Date(lastUpdatedAt).toLocaleString("id-ID")}
+          </span>
+        )}
+      </div>
+
+      <ThresholdInfoModal open={infoOpen} onClose={() => setInfoOpen(false)} />
+    </header>
+  );
+}
