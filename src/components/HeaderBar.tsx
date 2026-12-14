@@ -70,26 +70,46 @@ export function HeaderBar({
               Simulasi Demo Live
             </span>
           ) : (
-            <span
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium ${
-                isOffline
-                  ? "border-rose-200 bg-rose-50 text-rose-700"
-                  : realtimeConnected
+            <>
+              <span
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium ${
+                  ageSec === null
+                    ? "border-slate-200 bg-slate-50 text-slate-600"
+                    : isOffline
+                      ? "border-rose-200 bg-rose-50 text-rose-700"
+                      : "border-emerald-200 bg-emerald-50 text-emerald-700"
+                }`}
+                title="Status ini berdasarkan waktu data sensor terakhir diterima, bukan koneksi langsung ke perangkat."
+              >
+                {isOffline || ageSec === null ? (
+                  <WifiOff className="h-3.5 w-3.5" />
+                ) : (
+                  <Wifi className="h-3.5 w-3.5" />
+                )}
+                {ageSec === null
+                  ? "Belum ada data alat"
+                  : isOffline
+                    ? "Data alat terlambat"
+                    : "Data alat diterima"}
+              </span>
+              <span
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium ${
+                  realtimeConnected
                     ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                     : "border-slate-200 bg-slate-50 text-slate-600"
-              }`}
-            >
-              {isOffline ? (
-                <WifiOff className="h-3.5 w-3.5" />
-              ) : (
-                <Wifi className="h-3.5 w-3.5" />
-              )}
-              {isOffline
-                ? "Node Offline"
-                : realtimeConnected
-                  ? "Realtime Aktif"
-                  : "Menghubungkan..."}
-            </span>
+                }`}
+                title="Status koneksi dashboard ke Supabase Realtime."
+              >
+                {realtimeConnected ? (
+                  <Wifi className="h-3.5 w-3.5" />
+                ) : (
+                  <WifiOff className="h-3.5 w-3.5" />
+                )}
+                {realtimeConnected
+                  ? "Supabase Realtime aktif"
+                  : "Menghubungkan ke Supabase..."}
+              </span>
+            </>
           )}
 
           <select
