@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   Box,
   Cable,
-  Camera,
   Cpu,
   Grid3X3,
   Info,
@@ -19,19 +18,6 @@ import {
 
 type DeviceTab = "node" | "gateway";
 type ViewPreset = "iso" | "top" | "front";
-type RenderMode = "3d" | "studio";
-
-const STUDIO_RENDERS: Record<DeviceTab, { label: string; src: string }[]> = {
-  node: [
-    { label: "Isometrik (3/4)", src: "/renders/preview_node_iso.png" },
-    { label: "Close-up ESP32 & LoRa", src: "/renders/preview_node_closeup.png" },
-    { label: "Tampak Atas (Full)", src: "/renders/preview_node_top.png" },
-  ],
-  gateway: [
-    { label: "Isometrik (3/4)", src: "/renders/preview_gateway_iso.png" },
-    { label: "Tampak Atas (Full)", src: "/renders/preview_gateway_top.png" },
-  ],
-};
 
 interface PinRow {
   from: string;
@@ -258,9 +244,6 @@ interface PieMenuState {
 
 export function HardwarePreview3D({ onClose }: { onClose?: () => void } = {}) {
   const [activeTab, setActiveTab] = useState<DeviceTab>("node");
-  const [renderMode, setRenderMode] = useState<RenderMode>("3d");
-  const [studioIdx, setStudioIdx] = useState(0);
-  const [studioZoom, setStudioZoom] = useState(false);
   const [autoRotate, setAutoRotate] = useState(false);
   const [wireframe, setWireframe] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -316,13 +299,6 @@ export function HardwarePreview3D({ onClose }: { onClose?: () => void } = {}) {
     setSelected(null);
     setPieMenu(null);
     setWireframe(false);
-    setStudioIdx(0);
-    setStudioZoom(false);
-
-    if (renderMode !== "3d") {
-      setLoading(false);
-      return;
-    }
 
     const catalog = getCatalog(activeTab);
 
@@ -709,7 +685,7 @@ export function HardwarePreview3D({ onClose }: { onClose?: () => void } = {}) {
       if (cleanupFn) cleanupFn();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, renderMode]);
+  }, [activeTab]);
 
   const pins = activeTab === "node" ? NODE_PINS : GATEWAY_PINS;
   const catalog = getCatalog(activeTab);
@@ -785,86 +761,11 @@ export function HardwarePreview3D({ onClose }: { onClose?: () => void } = {}) {
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* 3D Canvas OR Blender Cycles Studio Render */}
+        {/* 3D Canvas */}
         <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100 lg:col-span-7 xl:col-span-8">
-          {renderMode === "studio" ? (
-            <div className="flex h-[360px] flex-col bg-[#c8d0dc] sm:h-[440px]">
-              <div
-                className={`relative flex-1 overflow-auto ${studioZoom ? "cursor-zoom-out" : "cursor-zoom-in"}`}
-                onClick={() => setStudioZoom((z) => !z)}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={STUDIO_RENDERS[activeTab][studioIdx]?.src ?? STUDIO_RENDERS[activeTab][0].src}
-                  alt={STUDIO_RENDERS[activeTab][studioIdx]?.label ?? "Render Studio"}
-                  className={`transition-transform duration-300 ${
-                    studioZoom ? "w-[185%] max-w-none" : "h-full w-full object-contain"
-                  }`}
-                />
-              </div>
-              <div className="flex items-center justify-between gap-2 border-t border-slate-300/70 bg-white/95 px-3 py-2">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {STUDIO_RENDERS[activeTab].map((r, idx) => (
-                    <button
-                      key={r.src}
-                      type="button"
-                      onClick={() => {
-                        setStudioIdx(idx);
-                        setStudioZoom(false);
-                      }}
-                      className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
-                        studioIdx === idx
-                          ? "bg-emerald-600 text-white"
-                          : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                      }`}
-                    >
-                      {r.label}
-                    </button>
-                  ))}
-                </div>
-                <span className="hidden text-[10px] text-slate-500 sm:inline">
-                  Klik gambar untuk {studioZoom ? "perkecil" : "perbesar"} · Render Cycles HD
-                </span>
-              </div>
-            </div>
-          ) : (
-            <div ref={containerRef} className="h-[360px] w-full sm:h-[440px]" />
-          )}
+          <div ref={containerRef} className="h-[360px] w-full sm:h-[440px]" />
 
-          {/* Top-left Mode Toggle: 3D Interaktif vs Render Studio HD */}
-          <div className="absolute left-2.5 top-2.5 z-10 inline-flex rounded-lg border border-slate-200/80 bg-white/92 p-0.5 shadow-xs backdrop-blur-xs">
-            <button
-              type="button"
-              onClick={() => setRenderMode("3d")}
-              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
-                renderMode === "3d"
-                  ? "bg-emerald-600 text-white"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <Box className="h-3 w-3" />
-              3D Interaktif
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setPieMenu(null);
-                setHover(null);
-                setRenderMode("studio");
-              }}
-              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
-                renderMode === "studio"
-                  ? "bg-emerald-600 text-white"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <Camera className="h-3 w-3" />
-              Render HD
-            </button>
-          </div>
-
-          {/* Floating camera controls (only in 3D mode) */}
-          {renderMode === "3d" && (
+          {/* Floating camera controls */}
           <div className="absolute right-2.5 top-2.5 z-10 flex flex-wrap items-center gap-1 rounded-lg border border-slate-200/80 bg-white/90 p-1 shadow-xs backdrop-blur-xs">
             {(["iso", "top", "front"] as ViewPreset[]).map((preset) => (
               <button
@@ -917,7 +818,6 @@ export function HardwarePreview3D({ onClose }: { onClose?: () => void } = {}) {
               <RotateCcw className="h-3 w-3" />
             </button>
           </div>
-          )}
 
           {/* Hover Tooltip */}
           {hover && !pieMenu && (
