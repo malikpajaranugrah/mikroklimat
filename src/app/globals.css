@@ -10,3 +10,65 @@ body {
   color: var(--fg);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
+
+/* Blender Z-Pie Menu radial spring animations */
+@keyframes blenderPieCenter {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.2);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes blenderPieRipple {
+  0% {
+    opacity: 0.85;
+    transform: translate(-50%, -50%) scale(0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.8);
+  }
+}
+
+@keyframes blenderPieItem {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.45);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1);
+  }
+}
+
+@keyframes detailCardIn {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.blender-pie-center {
+  animation: blenderPieCenter 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.blender-pie-ripple {
+  animation: blenderPieRipple 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.blender-pie-item {
+  opacity: 0;
+  animation: blenderPieItem 210ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.detail-card-in {
+  animation: detailCardIn 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
