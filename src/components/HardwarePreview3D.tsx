@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Box,
   Cable,
+  Camera,
   Cpu,
   Grid3X3,
   Info,
@@ -18,6 +19,19 @@ import {
 
 type DeviceTab = "node" | "gateway";
 type ViewPreset = "iso" | "top" | "front";
+type RenderMode = "3d" | "studio";
+
+const STUDIO_RENDERS: Record<DeviceTab, { label: string; src: string }[]> = {
+  node: [
+    { label: "Isometrik (3/4)", src: "/renders/preview_node_iso.png" },
+    { label: "Close-up ESP32 & LoRa", src: "/renders/preview_node_closeup.png" },
+    { label: "Tampak Atas (Full)", src: "/renders/preview_node_top.png" },
+  ],
+  gateway: [
+    { label: "Isometrik (3/4)", src: "/renders/preview_gateway_iso.png" },
+    { label: "Tampak Atas (Full)", src: "/renders/preview_gateway_top.png" },
+  ],
+};
 
 interface PinRow {
   from: string;
@@ -244,6 +258,9 @@ interface PieMenuState {
 
 export function HardwarePreview3D({ onClose }: { onClose?: () => void } = {}) {
   const [activeTab, setActiveTab] = useState<DeviceTab>("node");
+  const [renderMode, setRenderMode] = useState<RenderMode>("3d");
+  const [studioIdx, setStudioIdx] = useState(0);
+  const [studioZoom, setStudioZoom] = useState(false);
   const [autoRotate, setAutoRotate] = useState(false);
   const [wireframe, setWireframe] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -299,6 +316,13 @@ export function HardwarePreview3D({ onClose }: { onClose?: () => void } = {}) {
     setSelected(null);
     setPieMenu(null);
     setWireframe(false);
+    setStudioIdx(0);
+    setStudioZoom(false);
+
+    if (renderMode !== "3d") {
+      setLoading(false);
+      return;
+    }
 
     const catalog = getCatalog(activeTab);
 
@@ -315,15 +339,17 @@ export function HardwarePreview3D({ onClose }: { onClose?: () => void } = {}) {
         const height = container.clientHeight || 420;
 
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color("#e8edf3");
+        scene.background = new THREE.Color("#dde3ec");
 
-        const camera = new THREE.PerspectiveCamera(38, width / height, 0.5, 5000);
+        const camera = new THREE.PerspectiveCamera(36, width / height, 2.0, 2500);
 
         const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
         renderer.setSize(width, height);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.05;
+        renderer.toneMappingExposure = 1.02;
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         container.innerHTML = "";
         container.appendChild(renderer.domElement);
@@ -331,18 +357,45 @@ export function HardwarePreview3D({ onClose }: { onClose?: () => void } = {}) {
         const pmrem = new THREE.PMREMGenerator(renderer);
         const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
         scene.environment = envTex;
+        scene.environmentIntensity = 1.1;
 
-        const hemi = new THREE.HemisphereLight(0xffffff, 0xb8c4d4, 0.9);
+        const hemi = new THREE.HemisphereLight(0xf8fafc, 0x94a3b8, 0.75);
         scene.add(hemi);
-        const keyLight = new THREE.DirectionalLight(0xfff9f0, 1.45);
-        keyLight.position.set(-180, 260, 220);
+        const keyLight = new THREE.DirectionalLight(0xfff6e8, 1.85);
+        keyLight.position.set(-160, 260, 190);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.set(2048, 2048);
+        keyLight.shadow.camera.near = 20;
+        keyLight.shadow.camera.far = 900;
+        const d = 160;
+        keyLight.shadow.camera.left = -d;
+        keyLight.shadow.camera.right = d;
+        keyLight.shadow.camera.top = d;
+        keyLight.shadow.camera.bottom = -d;
+        keyLight.shadow.bias = -0.0004;
+        keyLight.shadow.normalBias = 0.25;
         scene.add(keyLight);
-        const rimLight = new THREE.DirectionalLight(0xdbeafe, 0.7);
-        rimLight.position.set(200, 180, -200);
+
+        const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.75);
+        fillLight.position.set(190, 150, 120);
+        scene.add(fillLight);
+
+        const rimLight = new THREE.DirectionalLight(0xffffff, 0.85);
+        rimLight.position.set(40, 200, -220);
         scene.add(rimLight);
 
-        const grid = new THREE.GridHelper(320, 32, 0xcbd5e1, 0xd8e0ea);
-        grid.position.y = -0.2;
+        // Matte studio shadow-catcher floor + subtle grid
+        const floor = new THREE.Mesh(
+          new THREE.PlaneGeometry(800, 800),
+          new THREE.ShadowMaterial({ opacity: 0.24 })
+        );
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.y = -0.05;
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        const grid = new THREE.GridHelper(320, 32, 0xc3cddb, 0xd0d8e4);
+        grid.position.y = -0.15;
         scene.add(grid);
 
         const controls = new OrbitControls(camera, renderer.domElement);
@@ -442,16 +495,29 @@ export function HardwarePreview3D({ onClose }: { onClose?: () => void } = {}) {
             scene.add(root);
             modelRoot = root;
 
+            const maxAniso = renderer.capabilities.getMaxAnisotropy();
             root.traverse((obj) => {
               if ((obj as InstanceType<typeof THREE.Mesh>).isMesh) {
                 const mesh = obj as InstanceType<typeof THREE.Mesh>;
+                const isDecal = /Silk|Shield_Top|TopSilk/i.test(mesh.name);
+                mesh.castShadow = !isDecal;
+                mesh.receiveShadow = true;
                 allMeshes.push(mesh);
-                const info = matchMeshToInfo(mesh.name, catalog);
-                if (info) {
-                  const origMat = mesh.material as InstanceType<typeof THREE.MeshStandardMaterial>;
-                  if (origMat && origMat.clone) {
-                    const cloned = origMat.clone();
-                    mesh.material = cloned;
+                const origMat = mesh.material as InstanceType<typeof THREE.MeshStandardMaterial>;
+                if (origMat && origMat.clone) {
+                  const cloned = origMat.clone();
+                  if (cloned.map) {
+                    cloned.map.anisotropy = maxAniso;
+                    cloned.map.needsUpdate = true;
+                  }
+                  if (isDecal) {
+                    cloned.polygonOffset = true;
+                    cloned.polygonOffsetFactor = -2;
+                    cloned.polygonOffsetUnits = -2;
+                  }
+                  mesh.material = cloned;
+                  const info = matchMeshToInfo(mesh.name, catalog);
+                  if (info) {
                     meshInfos.set(mesh.uuid, {
                       mesh,
                       info,
@@ -643,7 +709,7 @@ export function HardwarePreview3D({ onClose }: { onClose?: () => void } = {}) {
       if (cleanupFn) cleanupFn();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab]);
+  }, [activeTab, renderMode]);
 
   const pins = activeTab === "node" ? NODE_PINS : GATEWAY_PINS;
   const catalog = getCatalog(activeTab);
@@ -719,11 +785,86 @@ export function HardwarePreview3D({ onClose }: { onClose?: () => void } = {}) {
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* 3D Canvas */}
+        {/* 3D Canvas OR Blender Cycles Studio Render */}
         <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100 lg:col-span-7 xl:col-span-8">
-          <div ref={containerRef} className="h-[360px] w-full sm:h-[440px]" />
+          {renderMode === "studio" ? (
+            <div className="flex h-[360px] flex-col bg-[#c8d0dc] sm:h-[440px]">
+              <div
+                className={`relative flex-1 overflow-auto ${studioZoom ? "cursor-zoom-out" : "cursor-zoom-in"}`}
+                onClick={() => setStudioZoom((z) => !z)}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={STUDIO_RENDERS[activeTab][studioIdx]?.src ?? STUDIO_RENDERS[activeTab][0].src}
+                  alt={STUDIO_RENDERS[activeTab][studioIdx]?.label ?? "Render Studio"}
+                  className={`transition-transform duration-300 ${
+                    studioZoom ? "w-[185%] max-w-none" : "h-full w-full object-contain"
+                  }`}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-2 border-t border-slate-300/70 bg-white/95 px-3 py-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {STUDIO_RENDERS[activeTab].map((r, idx) => (
+                    <button
+                      key={r.src}
+                      type="button"
+                      onClick={() => {
+                        setStudioIdx(idx);
+                        setStudioZoom(false);
+                      }}
+                      className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
+                        studioIdx === idx
+                          ? "bg-emerald-600 text-white"
+                          : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                      }`}
+                    >
+                      {r.label}
+                    </button>
+                  ))}
+                </div>
+                <span className="hidden text-[10px] text-slate-500 sm:inline">
+                  Klik gambar untuk {studioZoom ? "perkecil" : "perbesar"} · Render Cycles HD
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div ref={containerRef} className="h-[360px] w-full sm:h-[440px]" />
+          )}
 
-          {/* Floating camera controls */}
+          {/* Top-left Mode Toggle: 3D Interaktif vs Render Studio HD */}
+          <div className="absolute left-2.5 top-2.5 z-10 inline-flex rounded-lg border border-slate-200/80 bg-white/92 p-0.5 shadow-xs backdrop-blur-xs">
+            <button
+              type="button"
+              onClick={() => setRenderMode("3d")}
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
+                renderMode === "3d"
+                  ? "bg-emerald-600 text-white"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <Box className="h-3 w-3" />
+              3D Interaktif
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPieMenu(null);
+                setHover(null);
+                setRenderMode("studio");
+              }}
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
+                renderMode === "studio"
+                  ? "bg-emerald-600 text-white"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <Camera className="h-3 w-3" />
+              Render HD
+            </button>
+          </div>
+
+          {/* Floating camera controls (only in 3D mode) */}
+          {renderMode === "3d" && (
           <div className="absolute right-2.5 top-2.5 z-10 flex flex-wrap items-center gap-1 rounded-lg border border-slate-200/80 bg-white/90 p-1 shadow-xs backdrop-blur-xs">
             {(["iso", "top", "front"] as ViewPreset[]).map((preset) => (
               <button
@@ -776,6 +917,7 @@ export function HardwarePreview3D({ onClose }: { onClose?: () => void } = {}) {
               <RotateCcw className="h-3 w-3" />
             </button>
           </div>
+          )}
 
           {/* Hover Tooltip */}
           {hover && !pieMenu && (
