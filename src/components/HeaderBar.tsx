@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Info, Radio, RefreshCw, Wifi, WifiOff } from "lucide-react";
+import { Box, Info, Radio, RefreshCw, Wifi, WifiOff } from "lucide-react";
+import { HardwarePreview3D } from "@/components/HardwarePreview3D";
 import { ThresholdInfoModal } from "@/components/ThresholdInfoModal";
 
 interface HeaderBarProps {
@@ -30,6 +31,7 @@ export function HeaderBar({
   loading,
 }: HeaderBarProps) {
   const [infoOpen, setInfoOpen] = useState(false);
+  const [preview3DOpen, setPreview3DOpen] = useState(false);
   const ageSec = lastUpdatedAt
     ? Math.max(0, Math.round((nowMs - new Date(lastUpdatedAt).getTime()) / 1000))
     : null;
@@ -143,6 +145,15 @@ export function HeaderBar({
             Ambang Batas
           </button>
 
+          <button
+            type="button"
+            onClick={() => setPreview3DOpen(true)}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+          >
+            <Box className="h-3.5 w-3.5 text-emerald-600" />
+            Preview Alat
+          </button>
+
           {isConfigured && (
             <button
               type="button"
@@ -166,6 +177,19 @@ export function HeaderBar({
       </div>
 
       <ThresholdInfoModal open={infoOpen} onClose={() => setInfoOpen(false)} />
+
+      {preview3DOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3 backdrop-blur-xs sm:p-6"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPreview3DOpen(false);
+          }}
+        >
+          <div className="max-h-[92vh] w-full max-w-6xl overflow-y-auto rounded-2xl shadow-2xl">
+            <HardwarePreview3D onClose={() => setPreview3DOpen(false)} />
+          </div>
+        </div>
+      )}
     </header>
   );
 }

@@ -242,7 +242,7 @@ interface PieMenuState {
   key: number;
 }
 
-export function HardwarePreview3D() {
+export function HardwarePreview3D({ onClose }: { onClose?: () => void } = {}) {
   const [activeTab, setActiveTab] = useState<DeviceTab>("node");
   const [autoRotate, setAutoRotate] = useState(false);
   const [wireframe, setWireframe] = useState(false);
@@ -678,7 +678,8 @@ export function HardwarePreview3D() {
           </div>
         </div>
 
-        <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
+        <div className="flex items-center gap-2">
+          <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
           <button
             type="button"
             onClick={() => setActiveTab("node")}
@@ -703,6 +704,17 @@ export function HardwarePreview3D() {
             <Radio className="h-3.5 w-3.5" />
             Gateway (LoRa → Wi-Fi)
           </button>
+        </div>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup Preview Alat 3D"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
         </div>
       </div>
 

@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { HeaderBar } from "@/components/HeaderBar";
-import { HardwarePreview3D } from "@/components/HardwarePreview3D";
 import { MetricCards } from "@/components/MetricCards";
 import { QosSessionsPanel } from "@/components/QosSessionsPanel";
 import { SensorLogsTable } from "@/components/SensorLogsTable";
@@ -178,8 +177,6 @@ export default function DashboardPage() {
         range={range}
         onChangeRange={setRange}
       />
-
-      <HardwarePreview3D />
 
       <QosSessionsPanel sessions={sessions} />
 
